@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>나의 저축 기록</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f3df5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1014);--ink:light-dark(#101218,#f1f2f5);--mute:light-dark(#5d6270,#a0a5b3);--line:light-dark(#e6e7ec,#282a33);--soft:light-dark(#f3f4f7,#1a1c23);--hero:light-dark(#1f3df5,#1a33d1);--bar:light-dark(#1f3df5,#6f86ff);--pop:#ffd84d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all;font-variant-numeric:tabular-nums}
+.band{padding:clamp(28px,4vw,56px) max(5vw,20px)}.in{max-width:1080px;margin:auto}
+h1,h2,p{margin:0}h2{font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-.02em}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+.btn{padding:0 18px;border-radius:12px;font-weight:600;background:var(--soft)}.pri{background:var(--hero);color:#fff}
+.note{color:var(--mute);font-size:14px}
+.head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.hero{background:var(--hero);color:#fff;padding-top:20px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px}
+.top h1{font-size:18px;font-weight:700}
+.yr{display:flex;align-items:center;font-weight:600}.yr button{width:44px;font-size:22px}.yr button:disabled{opacity:.3;cursor:default}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,64px);align-items:end;margin-top:clamp(24px,4vw,48px)}
+.lab{font-size:17px;font-weight:600}
+.big{font-size:clamp(42px,6.2vw,68px);font-weight:800;letter-spacing:-.045em;line-height:1.1;margin:4px 0 10px;white-space:nowrap}.big small{font-size:.5em;font-weight:700;margin-left:3px;letter-spacing:0}
+.goal{margin-top:22px}.track{height:8px;border-radius:8px;background:#ffffff40;overflow:hidden;margin-bottom:8px}.track i{display:block;height:100%;background:var(--pop);border-radius:8px}
+.goal button,.clear{color:#fff;text-decoration:underline;text-underline-offset:4px;padding:0;font-weight:600}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.act .btn{background:#ffffff26;color:#fff}.act .pri{background:#fff;color:#1a33d1}
+.chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(3px,.8vw,8px)}
+.chart button{height:300px;padding:0;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;text-align:center;font-size:13px;border-radius:8px}
+.chart b{font-weight:700;font-size:14px;margin-bottom:5px}.chart span{margin-top:8px;opacity:.9}
+.col{position:relative;border-radius:6px 6px 2px 2px;background:#ffffff4d;min-height:3px;overflow:hidden;transition:height .35s}.col i{position:absolute;inset:auto 0 0;background:#fff;transition:height .35s}
+.chart button:hover .col{background:#ffffff73}.chart [aria-pressed=true] i{background:var(--pop)}.chart [aria-pressed=true] span{font-weight:800;opacity:1}
+@media(max-width:680px){.grid{grid-template-columns:minmax(0,1fr)}.chart button{height:220px}.chart b{font-size:13px}}
+</style>
+<section class="band hero"><div class="in">
+ <div class="top"><h1>나의 저축 기록</h1><div class="yr"><button id="prev" aria-label="이전 해">‹</button><span id="yr"></span><button id="next" aria-label="다음 해">›</button></div></div>
+ <div class="grid"><div>
+  <p class="lab" id="lab">불러오는 중</p><p class="big" id="big">–</p><p id="sub"></p>
+  <div class="goal" id="goal"></div>
+  <div class="act"><button class="btn pri" id="add">기록 추가</button><button class="btn" id="imp">시트에서 붙여넣기</button></div>
+ </div><div><div class="chart" id="chart" role="group" aria-label="월별 저축액, 단위 만원"></div></div></div>
+</div></section>
+
+<style>
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;width:100%;text-align:left;padding:18px 0;border-bottom:1px solid var(--line)}
+.it strong{font-size:19px}.it .am{font-size:22px;font-weight:700;letter-spacing:-.02em;text-align:right}
+.it .ln{grid-column:1/-1;height:12px;border-radius:4px;background:var(--soft);margin:6px 0;overflow:hidden}.it .ln i{display:block;height:100%;background:var(--bar);border-radius:0 4px 4px 0;transition:width .35s}
+.it .note:last-child{text-align:right}.it[aria-pressed=false].dim{opacity:.45}.it:hover strong{text-decoration:underline;text-underline-offset:4px}
+</style>
+<section class="band"><div class="in"><div class="head"><h2>항목별로 모은 돈</h2><span class="note">항목을 누르면 위 그래프에 그 항목만 표시돼요</span></div><div id="items"></div></div></section>
+
+<style>
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:12px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--mute);font-size:14px}
+.name{text-align:left;position:sticky;left:0;background:var(--soft)}tbody th{color:var(--ink)}tfoot td,tfoot th,td:last-child{font-weight:700;color:var(--ink)}tfoot *{border:0}
+.zero{color:var(--mute);opacity:.6}
+</style>
+<section class="band" style="background:var(--soft)"><div class="in"><div class="head"><h2>월별 상세</h2><span class="note">단위 만원</span></div><div class="scroll" tabindex="0" aria-label="항목별 월별 표"><table id="tab"></table></div></div></section>
+
+<style>
+.f{display:flex;gap:8px;flex-wrap:wrap}.f input,.f select,dialog input,dialog select,dialog textarea{min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px;font-size:16px}.f input{flex:1 1 180px}
+.r{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.r b{font-weight:600}.r .note{display:block}.r .am{font-weight:700}.r button{color:var(--mute);padding:0 6px;font-size:14px}
+dialog{border:0;border-radius:20px;background:var(--bg);color:var(--ink);padding:24px;width:min(460px,calc(100vw - 32px));max-height:88vh;overflow:auto}dialog::backdrop{background:#0008}
+dialog form{display:grid;gap:14px;margin-top:18px}dialog label{display:grid;gap:6px;font-weight:600;font-size:14px}dialog input,dialog select,dialog textarea{width:100%}dialog textarea{height:180px;padding:12px 14px;font-size:14px}
+.end{display:flex;justify-content:flex-end;gap:8px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:4px 18px;display:flex;align-items:center;gap:14px;min-height:48px;max-width:calc(100vw - 32px);z-index:9}#toast button{font-weight:700;text-decoration:underline}
+.err{color:light-dark(#b3261e,#ff9d94);font-size:14px}
+</style>
+<section class="band"><div class="in"><div class="head"><h2>저축 내역</h2><div class="f"><button class="btn" id="bk">백업 저장</button><button class="btn" id="rs">백업 불러오기</button><button class="btn" id="csv" hidden>CSV로 받기</button><input id="rf" type="file" accept=".json,application/json" hidden aria-label="백업 파일"></div></div>
+<p class="note" style="margin:-6px 0 14px">기록은 이 기기의 브라우저에만 저장돼요. 가끔 백업을 저장해두세요.</p>
+<div class="f"><input id="q" type="search" placeholder="항목이나 종목 검색" aria-label="내역 검색"><select id="fm" aria-label="월 선택"></select></div>
+<div id="list"></div><button class="btn" id="more" style="margin-top:16px" hidden>더 보기</button></div></section>
+
+<dialog id="dEdit"><h2 id="eT">기록 추가</h2><form id="fEdit">
+<label>날짜<input type="date" id="eD" required></label>
+<label>항목<select id="eC"></select></label><label id="eNW" hidden>새 항목 이름<input id="eN" maxlength="20"></label>
+<label>금액(원)<input id="eA" inputmode="numeric" required placeholder="예: 300,000"></label>
+<label>종목이나 메모<input id="eM" maxlength="60" placeholder="선택 사항"></label>
+<p class="err" id="eE" hidden></p><div class="end"><button type="button" class="btn" data-x>취소</button><button class="btn pri">저장</button></div></form></dialog>
+<dialog id="dImp"><h2>시트에서 붙여넣기</h2><p class="note" style="margin-top:8px">구글 시트의 저축 탭에서 날짜, 분류, 종목, 금액 칸을 복사해 붙여넣으세요. 이미 있는 기록은 자동으로 건너뛰어요.</p><form id="fImp">
+<label>복사한 내용<textarea id="iT"></textarea></label><p id="iP" class="note" aria-live="polite"></p><div class="end"><button type="button" class="btn" data-x>취소</button><button class="btn pri" id="iB" disabled>가져오기</button></div></form></dialog>
+<dialog id="dGoal"><h2 id="gT">목표</h2><form id="fGoal"><label>한 해 목표 금액(원)<input id="gA" inputmode="numeric" placeholder="예: 40,000,000"></label><p class="note">비워두고 저장하면 목표가 사라져요.</p><div class="end"><button type="button" class="btn" data-x>취소</button><button class="btn pri">저장</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+// 기록을 이 브라우저(localStorage)에 저장하는 저장소. 코드에는 저축 기록이 들어 있지 않다.
+{
+const KEY='savings.v1',subs=[];
+const load=()=>{const s=JSON.parse(localStorage.getItem(KEY)||'{}');return{entries:s.entries||{},goals:s.goals||{}}};
+const emit=()=>subs.forEach(f=>f());
+const put=s=>{localStorage.setItem(KEY,JSON.stringify(s));emit()};
+const meta={fromCache:false};
+const db={
+ collection:()=>({onSnapshot:f=>{const g=()=>{const e=Object.entries(load().entries);f({empty:!e.length,metadata:meta,docs:e.map(([id,d])=>({id,data:()=>d}))})};subs.push(g);g()}}),
+ doc:p=>{const[c,id]=p.split('/');return{
+  set:async v=>{const s=load();if(c==='entries')s.entries[id]=v;else s.goals=v;put(s)},
+  delete:async()=>{const s=load();delete s.entries[id];put(s)},
+  onSnapshot:f=>{const g=()=>f({exists:true,data:()=>load().goals});subs.push(g);g()}}}
+};
+const file=(name,data,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)};
+window.claude={use:async n=>n==='db'?db:n==='downloads'?{save:async r=>file(r.filename,r.data,'text/csv')}:null};
+window.store={
+ backup(){const d=new Date,p=n=>String(n).padStart(2,'0');file(`저축기록_백업_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`,JSON.stringify({app:'savings',...load()},null,1),'application/json')},
+ restore(t){const b=JSON.parse(t),s=load();let n=0;if(!b||typeof b.entries!=='object'||!b.entries)throw 0;
+  for(const[id,e]of Object.entries(b.entries))if(e&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&typeof e.cat==='string'&&e.cat&&e.amount>0){s.entries[id]={date:e.date,cat:e.cat,memo:String(e.memo||''),amount:+e.amount};n++}
+  for(const[y,g]of Object.entries(b.goals||{}))if(/^\d{4}$/.test(y)&&g>0)s.goals[y]=+g;
+  if(!n)throw 0;put(s);return n}
+};
+addEventListener('storage',e=>{if(e.key===KEY)emit()});
+navigator.storage?.persist?.();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const won=n=>Math.round(n).toLocaleString('ko-KR'),man=n=>(Math.round(n/1000)/10).toLocaleString('ko-KR'),num=s=>+String(s).replace(/[^\d]/g,'');
+const sum=a=>a.reduce((t,e)=>t+e.amount,0),pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date;return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const group=(a,k)=>{const m=new Map;for(const e of a){const x=k(e);m.set(x,(m.get(x)||0)+e.amount)}return[...m].sort((p,q)=>q[1]-p[1])};
+let db=null,dl=null,all=[],goals={},ready=false,problem='',year=new Date().getFullYear(),cat='',mon=0,shown=15,editId=null,parsed=[],tt;
+const M=[...Array(12).keys()].map(i=>i+1);
+$('fm').innerHTML='<option value="0">모든 달</option>'+M.map(m=>`<option value="${m}">${m}월</option>`).join('');
+const m0=e=>+e.date.slice(5,7);
+function render(){
+ const Y=all.filter(e=>+e.date.slice(0,4)===year),C=group(Y,e=>e.cat);
+ if(cat&&!C.some(c=>c[0]===cat))cat='';
+ const S=Y.filter(e=>(!cat||e.cat===cat)&&(!mon||m0(e)===mon)),T=sum(Y);
+ $('yr').textContent=year+'년';$('next').disabled=year>=new Date().getFullYear()+1;
+ $('lab').textContent=!ready?(problem||'불러오는 중'):(mon?mon+'월에 ':year+'년에 ')+(cat?cat+'에 ':'')+'모은 돈';
+ $('big').innerHTML=ready?won(sum(S))+'<small>원</small>':'–';
+ const ms=new Set(Y.filter(e=>!cat||e.cat===cat).map(m0)),last=Y.map(e=>e.date).sort().pop();
+ $('sub').innerHTML=!ready?'':!Y.length?'아직 기록이 없어요. 첫 저축을 추가하거나, 아래에서 백업을 불러오세요.':(cat||mon)?`전체의 ${Math.round(sum(S)/T*100)}% <button class="clear" id="clr">전체 보기</button>`:`기록이 있는 ${ms.size}개월 평균 ${man(T/ms.size)}만원<br>마지막 기록 ${+last.slice(5,7)}월 ${+last.slice(8)}일`;
+ const g=goals[year];
+ $('goal').innerHTML=!ready?'':g?`<div class="track"><i style="width:${Math.min(100,T/g*100)}%"></i></div>목표 ${man(g)}만원 중 ${Math.floor(T/g*100)}% <button id="gb">목표 수정</button>`:'<button id="gb">올해 목표 정하기</button>'.replace('올해',year+'년');
+ const tot=M.map(m=>sum(Y.filter(e=>m0(e)===m))),mx=Math.max(1,...tot);
+ $('chart').innerHTML=M.map((m,i)=>{const p=cat?sum(Y.filter(e=>m0(e)===m&&e.cat===cat)):tot[i];return`<button data-m="${m}" aria-pressed="${mon===m}" title="${m}월 ${won(p)}원" aria-label="${m}월 ${won(p)}원">${p?`<b>${Math.round(p/1e4).toLocaleString()}</b>`:''}<div class="col" style="height:${tot[i]/mx*78}%"><i style="height:${tot[i]?p/tot[i]*100:0}%"></i></div><span>${m}<span class="w">월</span></span></button>`}).join('');
+ $('items').innerHTML=C.map(([c,a])=>{const D=group(Y.filter(e=>e.cat===c),e=>e.memo||''),d=D.length>1||D[0][0]?D.map(([k,v])=>`${esc(k||'종목 미기재')} ${man(v)}만원`).join(', '):'';
+  return`<button class="it ${cat?'dim':''}" data-c="${esc(c)}" aria-pressed="${cat===c}"><strong>${esc(c)}</strong><span class="am">${won(a)}원</span><span class="ln"><i style="width:${a/C[0][1]*100}%"></i></span><span class="note">${d}</span><span class="note">${(a/T*100).toFixed(1)}%</span></button>`}).join('')||'<p class="note">기록을 추가하면 항목별 합계가 여기에 나와요.</p>';
+ const cell=n=>`<td${n?'':' class="zero"'}>${n?man(n):'0'}</td>`;
+ $('tab').innerHTML=`<thead><tr><th class="name">항목</th>${M.map(m=>`<th>${m}월</th>`).join('')}<th>합계</th></tr></thead><tbody>${C.map(([c,a])=>`<tr><th class="name">${esc(c)}</th>${M.map(m=>cell(sum(Y.filter(e=>e.cat===c&&m0(e)===m)))).join('')}<td>${man(a)}</td></tr>`).join('')}</tbody><tfoot><tr><th class="name">합계</th>${tot.map(cell).join('')}<td>${man(T)}</td></tr></tfoot>`;
+ rows();
+}
+function rows(){
+ const q=$('q').value.trim().toLowerCase();$('fm').value=mon;
+ const L=all.filter(e=>+e.date.slice(0,4)===year&&(!cat||e.cat===cat)&&(!mon||m0(e)===mon)&&(!q||(e.cat+' '+(e.memo||'')).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||(b.id>a.id?1:-1));
+ $('list').innerHTML=`<p class="note" style="margin-top:14px">${cat?esc(cat)+' ':''}${L.length}건, ${won(sum(L))}원</p>`+L.slice(0,shown).map(e=>`<div class="r"><span class="note">${m0(e)}. ${+e.date.slice(8)}.</span><div><b>${esc(e.cat)}</b><span class="note">${esc(e.memo)}</span></div><span class="am">${won(e.amount)}원</span><span><button data-e="${esc(e.id)}">수정</button><button data-d="${esc(e.id)}">삭제</button></span></div>`).join('');
+ $('more').hidden=L.length<=shown;
+}
+function toast(t,undo){clearTimeout(tt);$('toast').innerHTML='<span></span>'+(undo?'<button>되돌리기</button>':'');$('toast').firstChild.textContent=t;$('toast').hidden=false;if(undo)$('toast').lastChild.onclick=()=>{$('toast').hidden=true;undo()};tt=setTimeout(()=>$('toast').hidden=true,6000)}
+const body=e=>({date:e.date,cat:e.cat,memo:e.memo||'',amount:e.amount});
+async function save(id,e){await db.doc('entries/'+id).set(body(e))}
+const uid=()=>'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const can=()=>{if(db&&ready)return true;toast(problem||'아직 불러오는 중이에요. 잠시 후 다시 눌러주세요.');return false};
+const fail=()=>toast('저장하지 못했어요. 잠시 후 다시 시도해주세요.');
+function openEdit(e){
+ if(!can())return;editId=e?.id||null;$('eT').textContent=e?'기록 수정':'기록 추가';
+ const cs=group(all,x=>x.cat).map(x=>x[0]);
+ $('eC').innerHTML=cs.map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="+">+ 새 항목 만들기</option>';
+ $('eC').value=e?.cat||cat||cs[0]||'+';$('eD').value=e?.date||today();$('eA').value=e?won(e.amount):'';$('eM').value=e?.memo||'';$('eN').value='';$('eE').hidden=true;$('eC').onchange();$('dEdit').showModal();
+}
+$('eC').onchange=()=>$('eNW').hidden=$('eC').value!=='+';
+for(const i of['eA','gA'])$(i).oninput=e=>{const n=num(e.target.value);e.target.value=n?won(n):''};
+$('fEdit').onsubmit=async v=>{v.preventDefault();const c=$('eC').value==='+'?$('eN').value.trim():$('eC').value,a=num($('eA').value);
+ if(!c||!a){$('eE').textContent=!c?'새 항목 이름을 적어주세요.':'금액을 적어주세요.';$('eE').hidden=false;return}
+ const e={date:$('eD').value,cat:c,memo:$('eM').value.trim(),amount:a};
+ try{await save(editId||uid(),e);year=+e.date.slice(0,4);$('dEdit').close();toast('저장했어요.');render()}catch{$('eE').textContent='저장하지 못했어요. 잠시 후 다시 시도해주세요.';$('eE').hidden=false}};
+// 시트 붙여넣기: 탭 또는 쉼표로 나뉜 행에서 날짜, 분류, 종목, 금액을 읽는다
+const tidy=s=>/신한\s*isa/i.test(s)?'신한 ISA':/주식\s*모[으르]기|토스\s*모으기/.test(s)?'토스 주식모으기':s.trim();
+const key=e=>[e.date,e.cat,e.memo||'',e.amount].join('|');
+function parse(t){
+ const out=[];let bad=0;
+ for(const l of t.split(/\r?\n/)){if(!l.trim())continue;
+  const c=(l.includes('\t')?l.split('\t'):l.match(/("([^"]*)"|[^,]*)(,|$)/g).map(x=>x.replace(/,$/,''))).map(x=>x.trim().replace(/^"|"$/g,''));
+  const d=c[0].match(/(\d{4})\s*[.\/-]\s*(\d{1,2})\s*[.\/-]\s*(\d{1,2})/),a=num(c[3]||'');
+  if(!d){if(/\d{4}/.test(c[0]))bad++;continue}
+  if(!c[1]||!a||/-/.test(c[3])){bad++;continue}
+  const memo=tidy(c[2]||'');let k=c[1];
+  if(k==='기타'&&memo){const o=all.find(e=>e.memo===memo);if(o)k=o.cat}
+  out.push({date:`${d[1]}-${pad(d[2])}-${pad(d[3])}`,cat:k,memo,amount:a})}
+ const have=new Map;for(const e of all)have.set(key(e),(have.get(key(e))||0)+1);
+ const fresh=out.filter(e=>{const n=have.get(key(e))||0;if(n){have.set(key(e),n-1);return false}return true});
+ return{fresh,dup:out.length-fresh.length,bad};
+}
+$('iT').oninput=()=>{const p=parse($('iT').value);parsed=p.fresh;$('iP').textContent=$('iT').value.trim()?`새 기록 ${p.fresh.length}건, ${won(sum(p.fresh))}원`+(p.dup?` / 이미 있는 기록 ${p.dup}건 제외`:'')+(p.bad?` / 읽지 못한 줄 ${p.bad}개`:''):'';$('iB').disabled=!parsed.length};
+$('fImp').onsubmit=async v=>{v.preventDefault();$('iB').disabled=true;const L=parsed;let n=0;
+ try{for(const e of L){await save(uid()+n,e);n++;$('iP').textContent=`${L.length}건 중 ${n}건 저장`}year=+L[L.length-1].date.slice(0,4);$('dImp').close();$('iT').value='';$('iP').textContent='';toast(n+'건을 가져왔어요.');render()}
+ catch{$('iT').oninput();$('iP').textContent=`${n}건을 저장한 뒤 멈췄어요. 다시 누르면 남은 기록만 저장해요.`}};
+$('fGoal').onsubmit=async v=>{v.preventDefault();const g={...goals};const a=num($('gA').value);if(a)g[year]=a;else delete g[year];try{await db.doc('settings/goals').set(g);$('dGoal').close()}catch{fail()}};
+$('add').onclick=()=>openEdit();$('imp').onclick=()=>{if(can()){$('dImp').showModal();$('iT').oninput()}};
+$('prev').onclick=()=>{year--;mon=0;render()};$('next').onclick=()=>{year++;mon=0;render()};
+$('q').oninput=rows;$('fm').onchange=e=>{mon=+e.target.value;render()};$('more').onclick=()=>{shown+=30;rows()};
+document.addEventListener('click',async v=>{const b=v.target.closest('button');if(!b)return;const d=b.dataset;
+ if('x'in d)b.closest('dialog').close();
+ else if(d.m){mon=mon===+d.m?0:+d.m;render();document.querySelector(`[data-m="${d.m}"]`).focus()}
+ else if(d.c){cat=cat===d.c?'':d.c;render();[...document.querySelectorAll('[data-c]')].find(x=>x.dataset.c===d.c)?.focus()}
+ else if(b.id==='clr'){cat='';mon=0;render()}
+ else if(b.id==='gb'){if(can()){$('gT').textContent=year+'년 저축 목표';$('gA').value=goals[year]?won(goals[year]):'';$('dGoal').showModal()}}
+ else if(d.e)openEdit(all.find(e=>e.id===d.e));
+ else if(d.d){const e=all.find(e=>e.id===d.d);try{await db.doc('entries/'+e.id).delete();toast(`${e.cat} ${won(e.amount)}원을 삭제했어요.`,()=>save(e.id,e).catch(fail))}catch{fail()}}});
+$('csv').onclick=async()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"',L=all.filter(e=>+e.date.slice(0,4)===year).sort((a,b)=>a.date.localeCompare(b.date));if(!L.length)return toast('받을 기록이 없어요.');
+ try{await dl.save({filename:`저축기록_${year}.csv`,data:'\ufeff날짜,항목,종목,금액\n'+L.map(e=>[e.date,q(e.cat),q(e.memo||''),e.amount].join(',')).join('\n')})}catch(x){if(x?.code!=='declined')toast('파일을 저장하지 못했어요.')}};
+// 새 버전으로 바뀌어도 보던 화면과 입력 중이던 내용을 유지한다
+const F=['eD','eC','eN','eA','eM','iT','gA','q'];let back=null;
+window.claude?.hot?.snapshot?.(()=>({year,cat,mon,editId,dlg:document.querySelector('dialog[open]')?.id||'',f:F.map(i=>$(i).value)}));
+const restore=s=>{if(s&&s.f)back=s;if(back&&ready)apply()};
+function apply(){const s=back;back=null;year=s.year;cat=s.cat;mon=s.mon;render();if(s.dlg==='dEdit')openEdit(all.find(e=>e.id===s.editId));else if(s.dlg)$(s.dlg).showModal();F.forEach((x,i)=>$(x).value=s.f[i]);$('eC').onchange();$('iT').oninput();rows()}
+window.claude?.hot?.ready?window.claude.hot.ready(restore):restore(window.claude?.hot?.data);
+$('bk').onclick=()=>{if(all.length)window.store.backup();else toast('저장할 기록이 없어요.')};$('rs').onclick=()=>$('rf').click();
+$('rf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const n=window.store.restore(await f.text());toast(n+'건을 불러왔어요.')}catch{toast('백업 파일을 읽지 못했어요.')}e.target.value=''};
+render();
+(async()=>{
+ const late=setTimeout(()=>{problem='기록을 불러오지 못하고 있어요';render()},10000);
+ const lost=()=>{clearTimeout(late);if(ready)toast('연결이 끊겼어요. 앱을 다시 열어주세요.');problem='기록을 불러올 수 없어요';render()};
+ db=await window.claude?.use?.('db')??null;if(!db)return lost();
+ db.collection('entries').onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;all=s.docs.map(d=>({id:d.id,...d.data()})).filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.date)&&e.amount>0);
+  if(!s.metadata.fromCache){clearTimeout(late);problem='';ready=true}render();if(back&&ready)apply()},lost);
+ db.doc('settings/goals').onSnapshot(s=>{goals=s.exists?{...s.data()}:{};render()},()=>{});
+ dl=await window.claude.use('downloads');$('csv').hidden=!dl;
+})();
+}
+</script></body></html>
