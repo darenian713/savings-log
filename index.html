@@ -55,7 +55,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;bo
 
 <style>
 .it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;width:100%;text-align:left;padding:18px 0;border-bottom:1px solid var(--line)}
-.it strong{font-size:19px}.it .am{font-size:22px;font-weight:700;letter-spacing:-.02em;text-align:right}
+.it strong{font-size:19px;overflow-wrap:anywhere}.it .am{white-space:nowrap}.it .am{font-size:22px;font-weight:700;letter-spacing:-.02em;text-align:right}
 .it .ln{grid-column:1/-1;height:12px;border-radius:4px;background:var(--soft);margin:6px 0;overflow:hidden}.it .ln i{display:block;height:100%;background:var(--bar);border-radius:0 4px 4px 0;transition:width .35s}
 .it .note:last-child{text-align:right}.it[aria-pressed=false].dim{opacity:.45}.it:hover strong{text-decoration:underline;text-underline-offset:4px}
 </style>
@@ -73,6 +73,8 @@ th,td{padding:12px 10px;text-align:right;white-space:nowrap;border-bottom:1px so
 .f{display:flex;gap:8px;flex-wrap:wrap}.f input,.f select,dialog input,dialog select,dialog textarea{min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px;font-size:16px}.f input{flex:1 1 180px}
 .r{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .r b{font-weight:600}.r .note{display:block}.r .am{font-weight:700}.r button{color:var(--mute);padding:0 6px;font-size:14px}
+.r b,.r .note{overflow-wrap:anywhere}.r .am{white-space:nowrap}
+@media(max-width:600px){.r{grid-template-columns:52px minmax(0,1fr) auto;gap:0 10px;padding:14px 0 4px}.r>:last-child{grid-column:2/-1;text-align:right;margin-right:-6px}}
 dialog{border:0;border-radius:20px;background:var(--bg);color:var(--ink);padding:24px;width:min(460px,calc(100vw - 32px));max-height:88vh;overflow:auto}dialog::backdrop{background:#0008}
 dialog form{display:grid;gap:14px;margin-top:18px}dialog label{display:grid;gap:6px;font-weight:600;font-size:14px}dialog input,dialog select,dialog textarea{width:100%}dialog textarea{height:180px;padding:12px 14px;font-size:14px}
 .end{display:flex;justify-content:flex-end;gap:8px}
