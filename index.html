@@ -29,6 +29,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;bo
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px}
 .top h1{font-size:18px;font-weight:700}
 .yr{display:flex;align-items:center;font-weight:600}.yr button{width:44px;font-size:22px}.yr button:disabled{opacity:.3;cursor:default}
+.who{display:flex;gap:4px;margin-top:14px;background:#ffffff26;border-radius:14px;padding:4px;width:fit-content}.who button{color:#fff;padding:0 20px;border-radius:10px;font-weight:600}.who [aria-pressed=true]{background:#fff;color:#1a33d1}
 .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,64px);align-items:end;margin-top:clamp(24px,4vw,48px)}
 .lab{font-size:17px;font-weight:600}
 .big{font-size:clamp(42px,6.2vw,68px);font-weight:800;letter-spacing:-.045em;line-height:1.1;margin:4px 0 10px;white-space:nowrap}.big small{font-size:.5em;font-weight:700;margin-left:3px;letter-spacing:0}
@@ -44,6 +45,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;bo
 </style>
 <section class="band hero"><div class="in">
  <div class="top"><h1>나의 저축 기록</h1><div class="yr"><button id="prev" aria-label="이전 해">‹</button><span id="yr"></span><button id="next" aria-label="다음 해">›</button></div></div>
+ <div class="who" role="group" aria-label="누구의 저축을 볼지 선택"><button data-w="전체">전체</button><button data-w="나">나</button><button data-w="남편">남편</button></div>
  <div class="grid"><div>
   <p class="lab" id="lab">불러오는 중</p><p class="big" id="big">–</p><p id="sub"></p>
   <div class="goal" id="goal"></div>
@@ -84,12 +86,13 @@ dialog form{display:grid;gap:14px;margin-top:18px}dialog label{display:grid;gap:
 
 <dialog id="dEdit"><h2 id="eT">기록 추가</h2><form id="fEdit">
 <label>날짜<input type="date" id="eD" required></label>
+<label>누구의 저축<select id="eW"><option>나</option><option>남편</option></select></label>
 <label>항목<select id="eC"></select></label><label id="eNW" hidden>새 항목 이름<input id="eN" maxlength="20"></label>
 <label>금액(원)<input id="eA" inputmode="numeric" required placeholder="예: 300,000"></label>
 <label>종목이나 메모<input id="eM" maxlength="60" placeholder="선택 사항"></label>
 <p class="err" id="eE" hidden></p><div class="end"><button type="button" class="btn" data-x>취소</button><button class="btn pri">저장</button></div></form></dialog>
 <dialog id="dImp"><h2>시트에서 붙여넣기</h2><p class="note" style="margin-top:8px">구글 시트의 저축 탭에서 날짜, 분류, 종목, 금액 칸을 복사해 붙여넣으세요. 이미 있는 기록은 자동으로 건너뛰어요.</p><form id="fImp">
-<label>복사한 내용<textarea id="iT"></textarea></label><p id="iP" class="note" aria-live="polite"></p><div class="end"><button type="button" class="btn" data-x>취소</button><button class="btn pri" id="iB" disabled>가져오기</button></div></form></dialog>
+<label>누구의 기록<select id="iW"><option>나</option><option>남편</option></select></label><label>복사한 내용<textarea id="iT"></textarea></label><p id="iP" class="note" aria-live="polite"></p><div class="end"><button type="button" class="btn" data-x>취소</button><button class="btn pri" id="iB" disabled>가져오기</button></div></form></dialog>
 <dialog id="dGoal"><h2 id="gT">목표</h2><form id="fGoal"><label>한 해 목표 금액(원)<input id="gA" inputmode="numeric" placeholder="예: 40,000,000"></label><p class="note">비워두고 저장하면 목표가 사라져요.</p><div class="end"><button type="button" class="btn" data-x>취소</button><button class="btn pri">저장</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
 
@@ -113,8 +116,8 @@ window.claude={use:async n=>n==='db'?db:n==='downloads'?{save:async r=>file(r.fi
 window.store={
  backup(){const d=new Date,p=n=>String(n).padStart(2,'0');file(`저축기록_백업_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`,JSON.stringify({app:'savings',...load()},null,1),'application/json')},
  restore(t){const b=JSON.parse(t),s=load();let n=0;if(!b||typeof b.entries!=='object'||!b.entries)throw 0;
-  for(const[id,e]of Object.entries(b.entries))if(e&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&typeof e.cat==='string'&&e.cat&&e.amount>0){s.entries[id]={date:e.date,cat:e.cat,memo:String(e.memo||''),amount:+e.amount};n++}
-  for(const[y,g]of Object.entries(b.goals||{}))if(/^\d{4}$/.test(y)&&g>0)s.goals[y]=+g;
+  for(const[id,e]of Object.entries(b.entries))if(e&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&typeof e.cat==='string'&&e.cat&&e.amount>0){s.entries[id]={date:e.date,cat:e.cat,memo:String(e.memo||''),amount:+e.amount,...(e.who==='남편'?{who:'남편'}:{})};n++}
+  for(const[y,g]of Object.entries(b.goals||{}))if(/^\d{4}(-전체|-남편)?$/.test(y)&&g>0)s.goals[y]=+g;
   if(!n)throw 0;put(s);return n}
 };
 addEventListener('storage',e=>{if(e.key===KEY)emit()});
@@ -133,52 +136,64 @@ let db=null,dl=null,all=[],goals={},ready=false,problem='',year=new Date().getFu
 const M=[...Array(12).keys()].map(i=>i+1);
 $('fm').innerHTML='<option value="0">모든 달</option>'+M.map(m=>`<option value="${m}">${m}월</option>`).join('');
 const m0=e=>+e.date.slice(5,7);
+const HUS=['적금','연저펀+IRP','대출상환','보험저축'];
+let who='전체';try{who=localStorage.getItem('savings.who')||who}catch{}
+const wh=e=>e.who==='남편'?'남편':'나',mine=e=>who==='전체'||wh(e)===who;
+const lab=e=>(who==='전체'&&wh(e)==='남편'?'남편 ':'')+e.cat;
+const gk=()=>who==='나'?String(year):year+'-'+who;
+const catsOf=w=>[...new Set([...(w==='남편'?HUS:[]),...group(all.filter(e=>wh(e)===w),e=>e.cat).map(x=>x[0])])];
 function render(){
- const Y=all.filter(e=>+e.date.slice(0,4)===year),C=group(Y,e=>e.cat);
+ const Y=all.filter(e=>+e.date.slice(0,4)===year&&mine(e)),C=group(Y,lab);
+ if(who==='남편')for(const c of HUS)if(!C.some(x=>x[0]===c))C.push([c,0]);
+ document.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===who));
  if(cat&&!C.some(c=>c[0]===cat))cat='';
- const S=Y.filter(e=>(!cat||e.cat===cat)&&(!mon||m0(e)===mon)),T=sum(Y);
+ const S=Y.filter(e=>(!cat||lab(e)===cat)&&(!mon||m0(e)===mon)),T=sum(Y),old=all.filter(e=>mine(e)&&+e.date.slice(0,4)<year).map(e=>e.date.slice(0,4)).sort().pop(),hs=sum(Y.filter(e=>wh(e)==='남편'));
  $('yr').textContent=year+'년';$('next').disabled=year>=new Date().getFullYear()+1;
  $('lab').textContent=!ready?(problem||'불러오는 중'):(mon?mon+'월에 ':year+'년에 ')+(cat?cat+'에 ':'')+'모은 돈';
  $('big').innerHTML=ready?won(sum(S))+'<small>원</small>':'–';
- const ms=new Set(Y.filter(e=>!cat||e.cat===cat).map(m0)),last=Y.map(e=>e.date).sort().pop();
- $('sub').innerHTML=!ready?'':!Y.length?'아직 기록이 없어요. 첫 저축을 추가하거나, 아래에서 백업을 불러오세요.':(cat||mon)?`전체의 ${Math.round(sum(S)/T*100)}% <button class="clear" id="clr">전체 보기</button>`:`기록이 있는 ${ms.size}개월 평균 ${man(T/ms.size)}만원<br>마지막 기록 ${+last.slice(5,7)}월 ${+last.slice(8)}일`;
- const g=goals[year];
+ const ms=new Set(Y.filter(e=>!cat||lab(e)===cat).map(m0)),last=Y.map(e=>e.date).sort().pop();
+ $('sub').innerHTML=!ready?'':!Y.length?(old?`${year}년 기록은 아직 없어요. <button class="clear" data-y="${old}">${old}년 보기</button>`:all.length?'아직 기록이 없어요. 첫 저축을 추가해보세요.':'아직 기록이 없어요. 첫 저축을 추가하거나, 아래에서 백업을 불러오세요.'):(cat||mon)?`전체의 ${Math.round(sum(S)/T*100)}% <button class="clear" id="clr">전체 보기</button>`:`${who==='전체'&&hs?`나 ${man(T-hs)}만원, 남편 ${man(hs)}만원<br>`:''}기록이 있는 ${ms.size}개월 평균 ${man(T/ms.size)}만원<br>마지막 기록 ${+last.slice(5,7)}월 ${+last.slice(8)}일`;
+ const g=goals[gk()];
  $('goal').innerHTML=!ready?'':g?`<div class="track"><i style="width:${Math.min(100,T/g*100)}%"></i></div>목표 ${man(g)}만원 중 ${Math.floor(T/g*100)}% <button id="gb">목표 수정</button>`:'<button id="gb">올해 목표 정하기</button>'.replace('올해',year+'년');
  const tot=M.map(m=>sum(Y.filter(e=>m0(e)===m))),mx=Math.max(1,...tot);
- $('chart').innerHTML=M.map((m,i)=>{const p=cat?sum(Y.filter(e=>m0(e)===m&&e.cat===cat)):tot[i];return`<button data-m="${m}" aria-pressed="${mon===m}" title="${m}월 ${won(p)}원" aria-label="${m}월 ${won(p)}원">${p?`<b>${Math.round(p/1e4).toLocaleString()}</b>`:''}<div class="col" style="height:${tot[i]/mx*78}%"><i style="height:${tot[i]?p/tot[i]*100:0}%"></i></div><span>${m}<span class="w">월</span></span></button>`}).join('');
- $('items').innerHTML=C.map(([c,a])=>{const D=group(Y.filter(e=>e.cat===c),e=>e.memo||''),d=D.length>1||D[0][0]?D.map(([k,v])=>`${esc(k||'종목 미기재')} ${man(v)}만원`).join(', '):'';
-  return`<button class="it ${cat?'dim':''}" data-c="${esc(c)}" aria-pressed="${cat===c}"><strong>${esc(c)}</strong><span class="am">${won(a)}원</span><span class="ln"><i style="width:${a/C[0][1]*100}%"></i></span><span class="note">${d}</span><span class="note">${(a/T*100).toFixed(1)}%</span></button>`}).join('')||'<p class="note">기록을 추가하면 항목별 합계가 여기에 나와요.</p>';
+ $('chart').innerHTML=M.map((m,i)=>{const p=cat?sum(Y.filter(e=>m0(e)===m&&lab(e)===cat)):tot[i];return`<button data-m="${m}" aria-pressed="${mon===m}" title="${m}월 ${won(p)}원" aria-label="${m}월 ${won(p)}원">${p?`<b>${Math.round(p/1e4).toLocaleString()}</b>`:''}<div class="col" style="height:${tot[i]/mx*78}%"><i style="height:${tot[i]?p/tot[i]*100:0}%"></i></div><span>${m}<span class="w">월</span></span></button>`}).join('');
+ $('items').innerHTML=C.map(([c,a])=>{const D=group(Y.filter(e=>lab(e)===c),e=>e.memo||''),d=D.length>1||D[0]?.[0]?D.map(([k,v])=>`${esc(k||'종목 미기재')} ${man(v)}만원`).join(', '):'';
+  return`<button class="it ${cat?'dim':''}" data-c="${esc(c)}" aria-pressed="${cat===c}"><strong>${esc(c)}</strong><span class="am">${won(a)}원</span><span class="ln"><i style="width:${a/(C[0][1]||1)*100}%"></i></span><span class="note">${d}</span><span class="note">${(a/(T||1)*100).toFixed(1)}%</span></button>`}).join('')||'<p class="note">기록을 추가하면 항목별 합계가 여기에 나와요.</p>';
  const cell=n=>`<td${n?'':' class="zero"'}>${n?man(n):'0'}</td>`;
- $('tab').innerHTML=`<thead><tr><th class="name">항목</th>${M.map(m=>`<th>${m}월</th>`).join('')}<th>합계</th></tr></thead><tbody>${C.map(([c,a])=>`<tr><th class="name">${esc(c)}</th>${M.map(m=>cell(sum(Y.filter(e=>e.cat===c&&m0(e)===m)))).join('')}<td>${man(a)}</td></tr>`).join('')}</tbody><tfoot><tr><th class="name">합계</th>${tot.map(cell).join('')}<td>${man(T)}</td></tr></tfoot>`;
+ $('tab').innerHTML=`<thead><tr><th class="name">항목</th>${M.map(m=>`<th>${m}월</th>`).join('')}<th>합계</th></tr></thead><tbody>${C.map(([c,a])=>`<tr><th class="name">${esc(c)}</th>${M.map(m=>cell(sum(Y.filter(e=>lab(e)===c&&m0(e)===m)))).join('')}<td>${man(a)}</td></tr>`).join('')}</tbody><tfoot><tr><th class="name">합계</th>${tot.map(cell).join('')}<td>${man(T)}</td></tr></tfoot>`;
  rows();
 }
 function rows(){
  const q=$('q').value.trim().toLowerCase();$('fm').value=mon;
- const L=all.filter(e=>+e.date.slice(0,4)===year&&(!cat||e.cat===cat)&&(!mon||m0(e)===mon)&&(!q||(e.cat+' '+(e.memo||'')).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||(b.id>a.id?1:-1));
- $('list').innerHTML=`<p class="note" style="margin-top:14px">${cat?esc(cat)+' ':''}${L.length}건, ${won(sum(L))}원</p>`+L.slice(0,shown).map(e=>`<div class="r"><span class="note">${m0(e)}. ${+e.date.slice(8)}.</span><div><b>${esc(e.cat)}</b><span class="note">${esc(e.memo)}</span></div><span class="am">${won(e.amount)}원</span><span><button data-e="${esc(e.id)}">수정</button><button data-d="${esc(e.id)}">삭제</button></span></div>`).join('');
+ const L=all.filter(e=>+e.date.slice(0,4)===year&&mine(e)&&(!cat||lab(e)===cat)&&(!mon||m0(e)===mon)&&(!q||(lab(e)+' '+(e.memo||'')).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||(b.id>a.id?1:-1));
+ $('list').innerHTML=`<p class="note" style="margin-top:14px">${cat?esc(cat)+' ':''}${L.length}건, ${won(sum(L))}원</p>`+L.slice(0,shown).map(e=>`<div class="r"><span class="note">${m0(e)}. ${+e.date.slice(8)}.</span><div><b>${esc(lab(e))}</b><span class="note">${esc(e.memo)}</span></div><span class="am">${won(e.amount)}원</span><span><button data-e="${esc(e.id)}">수정</button><button data-d="${esc(e.id)}">삭제</button></span></div>`).join('');
  $('more').hidden=L.length<=shown;
 }
 function toast(t,undo){clearTimeout(tt);$('toast').innerHTML='<span></span>'+(undo?'<button>되돌리기</button>':'');$('toast').firstChild.textContent=t;$('toast').hidden=false;if(undo)$('toast').lastChild.onclick=()=>{$('toast').hidden=true;undo()};tt=setTimeout(()=>$('toast').hidden=true,6000)}
-const body=e=>({date:e.date,cat:e.cat,memo:e.memo||'',amount:e.amount});
+const body=e=>({date:e.date,cat:e.cat,memo:e.memo||'',amount:e.amount,...(wh(e)==='남편'?{who:'남편'}:{})});
 async function save(id,e){await db.doc('entries/'+id).set(body(e))}
 const uid=()=>'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const can=()=>{if(db&&ready)return true;toast(problem||'아직 불러오는 중이에요. 잠시 후 다시 눌러주세요.');return false};
 const fail=()=>toast('저장하지 못했어요. 잠시 후 다시 시도해주세요.');
 function openEdit(e){
  if(!can())return;editId=e?.id||null;$('eT').textContent=e?'기록 수정':'기록 추가';
- const cs=group(all,x=>x.cat).map(x=>x[0]);
- $('eC').innerHTML=cs.map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="+">+ 새 항목 만들기</option>';
- $('eC').value=e?.cat||cat||cs[0]||'+';$('eD').value=e?.date||today();$('eA').value=e?won(e.amount):'';$('eM').value=e?.memo||'';$('eN').value='';$('eE').hidden=true;$('eC').onchange();$('dEdit').showModal();
+ const pick=!e&&cat?(who==='전체'&&cat.startsWith('남편 ')?['남편',cat.slice(3)]:[who==='남편'?'남편':'나',cat]):null;
+ $('eW').value=e?wh(e):pick?pick[0]:who==='남편'?'남편':'나';fillCats(e?.cat||pick?.[1]);$('eD').value=e?.date||today();$('eA').value=e?won(e.amount):'';$('eM').value=e?.memo||'';$('eN').value='';$('eE').hidden=true;$('eC').onchange();$('dEdit').showModal();
 }
+function fillCats(c){const cs=catsOf($('eW').value);
+ $('eC').innerHTML=cs.map(x=>`<option>${esc(x)}</option>`).join('')+'<option value="+">+ 새 항목 만들기</option>';
+ $('eC').value=c&&cs.includes(c)?c:cs[0]||'+';$('eC').onchange()}
+$('eW').onchange=()=>fillCats($('eC').value);
 $('eC').onchange=()=>$('eNW').hidden=$('eC').value!=='+';
 for(const i of['eA','gA'])$(i).oninput=e=>{const n=num(e.target.value);e.target.value=n?won(n):''};
 $('fEdit').onsubmit=async v=>{v.preventDefault();const c=$('eC').value==='+'?$('eN').value.trim():$('eC').value,a=num($('eA').value);
  if(!c||!a){$('eE').textContent=!c?'새 항목 이름을 적어주세요.':'금액을 적어주세요.';$('eE').hidden=false;return}
- const e={date:$('eD').value,cat:c,memo:$('eM').value.trim(),amount:a};
+ const e={date:$('eD').value,cat:c,memo:$('eM').value.trim(),amount:a,who:$('eW').value};if(who!=='전체'&&who!==e.who)setWho(e.who);
  try{await save(editId||uid(),e);year=+e.date.slice(0,4);$('dEdit').close();toast('저장했어요.');render()}catch{$('eE').textContent='저장하지 못했어요. 잠시 후 다시 시도해주세요.';$('eE').hidden=false}};
 // 시트 붙여넣기: 탭 또는 쉼표로 나뉜 행에서 날짜, 분류, 종목, 금액을 읽는다
 const tidy=s=>/신한\s*isa/i.test(s)?'신한 ISA':/주식\s*모[으르]기|토스\s*모으기/.test(s)?'토스 주식모으기':s.trim();
-const key=e=>[e.date,e.cat,e.memo||'',e.amount].join('|');
+const setWho=w=>{who=w;cat='';try{localStorage.setItem('savings.who',w)}catch{}};
+const key=e=>[wh(e),e.date,e.cat,e.memo||'',e.amount].join('|');
 function parse(t){
  const out=[];let bad=0;
  for(const l of t.split(/\r?\n/)){if(!l.trim())continue;
@@ -186,31 +201,34 @@ function parse(t){
   const d=c[0].match(/(\d{4})\s*[.\/-]\s*(\d{1,2})\s*[.\/-]\s*(\d{1,2})/),a=num(c[3]||'');
   if(!d){if(/\d{4}/.test(c[0]))bad++;continue}
   if(!c[1]||!a||/-/.test(c[3])){bad++;continue}
-  const memo=tidy(c[2]||'');let k=c[1];
-  if(k==='기타'&&memo){const o=all.find(e=>e.memo===memo);if(o)k=o.cat}
-  out.push({date:`${d[1]}-${pad(d[2])}-${pad(d[3])}`,cat:k,memo,amount:a})}
+  const memo=tidy(c[2]||'');let k=c[1];const w=/^(나|남편)$/.test(c[4])?c[4]:$('iW').value;
+  if(k==='기타'&&memo){const o=all.find(e=>e.memo===memo&&wh(e)===w);if(o)k=o.cat}
+  out.push({date:`${d[1]}-${pad(d[2])}-${pad(d[3])}`,cat:k,memo,amount:a,who:w})}
  const have=new Map;for(const e of all)have.set(key(e),(have.get(key(e))||0)+1);
  const fresh=out.filter(e=>{const n=have.get(key(e))||0;if(n){have.set(key(e),n-1);return false}return true});
  return{fresh,dup:out.length-fresh.length,bad};
 }
 $('iT').oninput=()=>{const p=parse($('iT').value);parsed=p.fresh;$('iP').textContent=$('iT').value.trim()?`새 기록 ${p.fresh.length}건, ${won(sum(p.fresh))}원`+(p.dup?` / 이미 있는 기록 ${p.dup}건 제외`:'')+(p.bad?` / 읽지 못한 줄 ${p.bad}개`:''):'';$('iB').disabled=!parsed.length};
+$('iW').onchange=()=>$('iT').oninput();
 $('fImp').onsubmit=async v=>{v.preventDefault();$('iB').disabled=true;const L=parsed;let n=0;
  try{for(const e of L){await save(uid()+n,e);n++;$('iP').textContent=`${L.length}건 중 ${n}건 저장`}year=+L[L.length-1].date.slice(0,4);$('dImp').close();$('iT').value='';$('iP').textContent='';toast(n+'건을 가져왔어요.');render()}
  catch{$('iT').oninput();$('iP').textContent=`${n}건을 저장한 뒤 멈췄어요. 다시 누르면 남은 기록만 저장해요.`}};
-$('fGoal').onsubmit=async v=>{v.preventDefault();const g={...goals};const a=num($('gA').value);if(a)g[year]=a;else delete g[year];try{await db.doc('settings/goals').set(g);$('dGoal').close()}catch{fail()}};
-$('add').onclick=()=>openEdit();$('imp').onclick=()=>{if(can()){$('dImp').showModal();$('iT').oninput()}};
+$('fGoal').onsubmit=async v=>{v.preventDefault();const g={...goals};const a=num($('gA').value);if(a)g[gk()]=a;else delete g[gk()];try{await db.doc('settings/goals').set(g);$('dGoal').close()}catch{fail()}};
+$('add').onclick=()=>openEdit();$('imp').onclick=()=>{if(can()){$('iW').value=who==='남편'?'남편':'나';$('dImp').showModal();$('iT').oninput()}};
 $('prev').onclick=()=>{year--;mon=0;render()};$('next').onclick=()=>{year++;mon=0;render()};
 $('q').oninput=rows;$('fm').onchange=e=>{mon=+e.target.value;render()};$('more').onclick=()=>{shown+=30;rows()};
 document.addEventListener('click',async v=>{const b=v.target.closest('button');if(!b)return;const d=b.dataset;
  if('x'in d)b.closest('dialog').close();
+ else if(d.w){setWho(d.w);render()}
+ else if(d.y){year=+d.y;mon=0;render()}
  else if(d.m){mon=mon===+d.m?0:+d.m;render();document.querySelector(`[data-m="${d.m}"]`).focus()}
  else if(d.c){cat=cat===d.c?'':d.c;render();[...document.querySelectorAll('[data-c]')].find(x=>x.dataset.c===d.c)?.focus()}
  else if(b.id==='clr'){cat='';mon=0;render()}
- else if(b.id==='gb'){if(can()){$('gT').textContent=year+'년 저축 목표';$('gA').value=goals[year]?won(goals[year]):'';$('dGoal').showModal()}}
+ else if(b.id==='gb'){if(can()){$('gT').textContent=year+'년 '+(who==='전체'?'전체':who==='나'?'나의':'남편')+' 저축 목표';$('gA').value=goals[gk()]?won(goals[gk()]):'';$('dGoal').showModal()}}
  else if(d.e)openEdit(all.find(e=>e.id===d.e));
- else if(d.d){const e=all.find(e=>e.id===d.d);try{await db.doc('entries/'+e.id).delete();toast(`${e.cat} ${won(e.amount)}원을 삭제했어요.`,()=>save(e.id,e).catch(fail))}catch{fail()}}});
-$('csv').onclick=async()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"',L=all.filter(e=>+e.date.slice(0,4)===year).sort((a,b)=>a.date.localeCompare(b.date));if(!L.length)return toast('받을 기록이 없어요.');
- try{await dl.save({filename:`저축기록_${year}.csv`,data:'\ufeff날짜,항목,종목,금액\n'+L.map(e=>[e.date,q(e.cat),q(e.memo||''),e.amount].join(',')).join('\n')})}catch(x){if(x?.code!=='declined')toast('파일을 저장하지 못했어요.')}};
+ else if(d.d){const e=all.find(e=>e.id===d.d);try{await db.doc('entries/'+e.id).delete();toast(`${lab(e)} ${won(e.amount)}원을 삭제했어요.`,()=>save(e.id,e).catch(fail))}catch{fail()}}});
+$('csv').onclick=async()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"',L=all.filter(e=>+e.date.slice(0,4)===year&&mine(e)).sort((a,b)=>a.date.localeCompare(b.date));if(!L.length)return toast('받을 기록이 없어요.');
+ try{await dl.save({filename:`저축기록_${year}.csv`,data:'\ufeff날짜,항목,종목,금액,사람\n'+L.map(e=>[e.date,q(e.cat),q(e.memo||''),e.amount,wh(e)].join(',')).join('\n')})}catch(x){if(x?.code!=='declined')toast('파일을 저장하지 못했어요.')}};
 // 새 버전으로 바뀌어도 보던 화면과 입력 중이던 내용을 유지한다
 const F=['eD','eC','eN','eA','eM','iT','gA','q'];let back=null;
 window.claude?.hot?.snapshot?.(()=>({year,cat,mon,editId,dlg:document.querySelector('dialog[open]')?.id||'',f:F.map(i=>$(i).value)}));
