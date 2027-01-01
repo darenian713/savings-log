@@ -59,7 +59,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;bo
 .it .ln{grid-column:1/-1;height:12px;border-radius:4px;background:var(--soft);margin:6px 0;overflow:hidden}.it .ln i{display:block;height:100%;background:var(--bar);border-radius:0 4px 4px 0;transition:width .35s}
 .it .note:last-child{text-align:right}.it[aria-pressed=false].dim{opacity:.45}.it:hover strong{text-decoration:underline;text-underline-offset:4px}
 </style>
-<section class="band"><div class="in"><div class="head"><h2>항목별로 모은 돈</h2><span class="note">항목을 누르면 위 그래프에 그 항목만 표시돼요</span></div><div id="items"></div></div></section>
+<section class="band"><div class="in"><div class="head"><h2>항목별로 모은 돈</h2><button class="btn" id="cm">항목 추가·관리</button></div><p class="note">항목을 누르면 위 그래프에 그 항목만 표시돼요</p><div id="items"></div></div></section>
 
 <style>
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}
@@ -94,13 +94,22 @@ dialog form{display:grid;gap:14px;margin-top:18px}dialog label{display:grid;gap:
 <dialog id="dImp"><h2>시트에서 붙여넣기</h2><p class="note" style="margin-top:8px">구글 시트의 저축 탭에서 날짜, 분류, 종목, 금액 칸을 복사해 붙여넣으세요. 이미 있는 기록은 자동으로 건너뛰어요.</p><form id="fImp">
 <label>누구의 기록<select id="iW"><option>나</option><option>남편</option></select></label><label>복사한 내용<textarea id="iT"></textarea></label><p id="iP" class="note" aria-live="polite"></p><div class="end"><button type="button" class="btn" data-x>취소</button><button class="btn pri" id="iB" disabled>가져오기</button></div></form></dialog>
 <dialog id="dGoal"><h2 id="gT">목표</h2><form id="fGoal"><label>한 해 목표 금액(원)<input id="gA" inputmode="numeric" placeholder="예: 40,000,000"></label><p class="note">비워두고 저장하면 목표가 사라져요.</p><div class="end"><button type="button" class="btn" data-x>취소</button><button class="btn pri">저장</button></div></form></dialog>
+<style>
+.cr{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.cr b{flex:1;font-weight:600;overflow-wrap:anywhere}.cr input{flex:1}.cr button{padding:0 8px;font-size:14px;color:var(--mute);flex:none}
+.ca{display:flex;gap:8px}.ca input{flex:1}.ca .btn{flex:none}
+</style>
+<dialog id="dCat"><h2>항목 관리</h2><form id="fCat">
+<label>누구의 항목<select id="cW"><option>나</option><option>남편</option></select></label>
+<label for="cN">새 항목 이름</label><div class="ca" style="margin-top:-8px"><input id="cN" maxlength="20" placeholder="예: 청약저축"><button class="btn pri">추가</button></div>
+<p class="err" id="cE" role="alert" hidden></p></form><div id="cL" style="margin-top:14px"></div>
+<div class="end" style="margin-top:18px"><button type="button" class="btn" data-x>닫기</button></div></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script>
 // 기록을 이 브라우저(localStorage)에 저장하는 저장소. 코드에는 저축 기록이 들어 있지 않다.
 {
 const KEY='savings.v1',subs=[];
-const load=()=>{const s=JSON.parse(localStorage.getItem(KEY)||'{}');return{entries:s.entries||{},goals:s.goals||{}}};
+const load=()=>{const s=JSON.parse(localStorage.getItem(KEY)||'{}');return{entries:s.entries||{},goals:s.goals||{},cats:s.cats||{}}};
 const emit=()=>subs.forEach(f=>f());
 const put=s=>{localStorage.setItem(KEY,JSON.stringify(s));emit()};
 const meta={fromCache:false};
@@ -113,11 +122,18 @@ const db={
 };
 const file=(name,data,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)};
 window.claude={use:async n=>n==='db'?db:n==='downloads'?{save:async r=>file(r.filename,r.data,'text/csv')}:null};
+const HUS=['적금','연저펀+IRP','대출상환','보험저축'],list=(s,w)=>s.cats[w]||(w==='남편'?HUS:[]);
 window.store={
+ cats:w=>list(load(),w),
+ addCat(w,n){const s=load(),l=list(s,w);if(!l.includes(n)){s.cats[w]=[...l,n];put(s)}},
+ delCat(w,n){const s=load();s.cats[w]=list(s,w).filter(x=>x!==n);put(s)},
+ renameCat(w,a,b){const s=load(),l=list(s,w);s.cats[w]=l.includes(a)?l.map(x=>x===a?b:x):[...l,b];
+  for(const e of Object.values(s.entries))if((e.who==='남편'?'남편':'나')===w&&e.cat===a)e.cat=b;put(s)},
  backup(){const d=new Date,p=n=>String(n).padStart(2,'0');file(`저축기록_백업_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`,JSON.stringify({app:'savings',...load()},null,1),'application/json')},
  restore(t){const b=JSON.parse(t),s=load();let n=0;if(!b||typeof b.entries!=='object'||!b.entries)throw 0;
   for(const[id,e]of Object.entries(b.entries))if(e&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&typeof e.cat==='string'&&e.cat&&e.amount>0){s.entries[id]={date:e.date,cat:e.cat,memo:String(e.memo||''),amount:+e.amount,...(e.who==='남편'?{who:'남편'}:{})};n++}
   for(const[y,g]of Object.entries(b.goals||{}))if(/^\d{4}(-전체|-남편)?$/.test(y)&&g>0)s.goals[y]=+g;
+  for(const w of['나','남편']){const l=b.cats?.[w];if(Array.isArray(l))s.cats[w]=[...new Set([...(s.cats[w]||[]),...l.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.slice(0,20))])]}
   if(!n)throw 0;put(s);return n}
 };
 addEventListener('storage',e=>{if(e.key===KEY)emit()});
@@ -136,15 +152,14 @@ let db=null,dl=null,all=[],goals={},ready=false,problem='',year=new Date().getFu
 const M=[...Array(12).keys()].map(i=>i+1);
 $('fm').innerHTML='<option value="0">모든 달</option>'+M.map(m=>`<option value="${m}">${m}월</option>`).join('');
 const m0=e=>+e.date.slice(5,7);
-const HUS=['적금','연저펀+IRP','대출상환','보험저축'];
 let who='전체';try{who=localStorage.getItem('savings.who')||who}catch{}
 const wh=e=>e.who==='남편'?'남편':'나',mine=e=>who==='전체'||wh(e)===who;
 const lab=e=>(who==='전체'&&wh(e)==='남편'?'남편 ':'')+e.cat;
 const gk=()=>who==='나'?String(year):year+'-'+who;
-const catsOf=w=>[...new Set([...(w==='남편'?HUS:[]),...group(all.filter(e=>wh(e)===w),e=>e.cat).map(x=>x[0])])];
+const catsOf=w=>[...new Set([...window.store.cats(w),...group(all.filter(e=>wh(e)===w),e=>e.cat).map(x=>x[0])])];
 function render(){
  const Y=all.filter(e=>+e.date.slice(0,4)===year&&mine(e)),C=group(Y,lab);
- if(who==='남편')for(const c of HUS)if(!C.some(x=>x[0]===c))C.push([c,0]);
+ if(who!=='전체')for(const c of catsOf(who))if(!C.some(x=>x[0]===c))C.push([c,0]);
  document.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===who));
  if(cat&&!C.some(c=>c[0]===cat))cat='';
  const S=Y.filter(e=>(!cat||lab(e)===cat)&&(!mon||m0(e)===mon)),T=sum(Y),old=all.filter(e=>mine(e)&&+e.date.slice(0,4)<year).map(e=>e.date.slice(0,4)).sort().pop(),hs=sum(Y.filter(e=>wh(e)==='남편'));
@@ -185,11 +200,25 @@ function fillCats(c){const cs=catsOf($('eW').value);
  $('eC').value=c&&cs.includes(c)?c:cs[0]||'+';$('eC').onchange()}
 $('eW').onchange=()=>fillCats($('eC').value);
 $('eC').onchange=()=>$('eNW').hidden=$('eC').value!=='+';
+const nameErr=(w,n,old)=>!n?'항목 이름을 적어주세요.':n!==old&&catsOf(w).includes(n)?'이미 있는 항목이에요.':w==='나'&&n.startsWith('남편 ')?"'남편 '으로 시작하는 이름은 쓸 수 없어요.":'';
+let ren='';
+const cErr=t=>{$('cE').textContent=t;$('cE').hidden=!t};
+function cats(){const w=$('cW').value;$('cL').innerHTML=catsOf(w).map(c=>{const n=all.filter(e=>wh(e)===w&&e.cat===c).length;
+ return c===ren?`<div class="cr"><input id="cR" maxlength="20" value="${esc(c)}" aria-label="새 이름"><button type="button" data-rs>저장</button><button type="button" data-rc>취소</button></div>`:`<div class="cr"><b>${esc(c)}</b><span class="note">${n}건</span><button type="button" data-rn="${esc(c)}">이름 변경</button>${n?'':`<button type="button" data-cd="${esc(c)}">삭제</button>`}</div>`}).join('')||'<p class="note">아직 항목이 없어요.</p>'}
+$('cm').onclick=()=>{ren='';cErr('');$('cN').value='';$('cW').value=who==='남편'?'남편':'나';cats();$('dCat').showModal()};
+$('cW').onchange=()=>{ren='';cErr('');cats()};
+$('fCat').onsubmit=v=>{v.preventDefault();const w=$('cW').value,n=$('cN').value.trim(),x=nameErr(w,n);cErr(x);if(x)return;
+ try{window.store.addCat(w,n)}catch{return cErr('저장하지 못했어요.')}$('cN').value='';if(who!=='전체'&&who!==w)setWho(w);cats();render()};
+function rename(){const w=$('cW').value,n=$('cR').value.trim(),x=nameErr(w,n,ren);cErr(x);if(x)return;
+ try{if(n!==ren)window.store.renameCat(w,ren,n)}catch{return cErr('저장하지 못했어요.')}ren='';cat='';cats();render()}
+$('cL').onkeydown=e=>{if(e.target.id==='cR'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();rename()}};
+$('cL').onclick=e=>{const d=e.target.dataset;if('rs'in d)rename();else if('rc'in d){ren='';cErr('');cats()}else if(d.rn){ren=d.rn;cErr('');cats();$('cR').focus();$('cR').select()}
+ else if(d.cd){window.store.delCat($('cW').value,d.cd);if(cat)cat='';cats();render()}};
 for(const i of['eA','gA'])$(i).oninput=e=>{const n=num(e.target.value);e.target.value=n?won(n):''};
 $('fEdit').onsubmit=async v=>{v.preventDefault();const c=$('eC').value==='+'?$('eN').value.trim():$('eC').value,a=num($('eA').value);
- if(!c||!a){$('eE').textContent=!c?'새 항목 이름을 적어주세요.':'금액을 적어주세요.';$('eE').hidden=false;return}
+ const ne=$('eC').value==='+'?nameErr($('eW').value,c):'';if(ne||!a){$('eE').textContent=ne||'금액을 적어주세요.';$('eE').hidden=false;return}
  const e={date:$('eD').value,cat:c,memo:$('eM').value.trim(),amount:a,who:$('eW').value};if(who!=='전체'&&who!==e.who)setWho(e.who);
- try{await save(editId||uid(),e);year=+e.date.slice(0,4);$('dEdit').close();toast('저장했어요.');render()}catch{$('eE').textContent='저장하지 못했어요. 잠시 후 다시 시도해주세요.';$('eE').hidden=false}};
+ try{await save(editId||uid(),e);if($('eC').value==='+')window.store.addCat(e.who,c);year=+e.date.slice(0,4);$('dEdit').close();toast('저장했어요.');render()}catch{$('eE').textContent='저장하지 못했어요. 잠시 후 다시 시도해주세요.';$('eE').hidden=false}};
 // 시트 붙여넣기: 탭 또는 쉼표로 나뉜 행에서 날짜, 분류, 종목, 금액을 읽는다
 const tidy=s=>/신한\s*isa/i.test(s)?'신한 ISA':/주식\s*모[으르]기|토스\s*모으기/.test(s)?'토스 주식모으기':s.trim();
 const setWho=w=>{who=w;cat='';try{localStorage.setItem('savings.who',w)}catch{}};
