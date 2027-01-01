@@ -22,7 +22,17 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;bo
 .head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:16px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+.locked body>*:not(#lock){display:none!important}html:not(.locked) #lock{display:none}
+</style><script>document.documentElement.classList.add('locked')</script></head><body>
+
+<style>
+#lock{min-height:100vh;min-height:100dvh;background:var(--hero);color:#fff;display:grid;place-content:center;justify-items:center;padding:24px;text-align:center}
+#lock h2{font-size:24px}#lock p{min-height:48px;margin-top:8px;max-width:290px}
+.dots{display:flex;gap:18px;margin:16px 0 30px}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid #fff}.dots i.on{background:#fff}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px}.pad button{height:76px;border-radius:50%;background:#ffffff26;color:#fff;font-size:28px;font-weight:600;touch-action:manipulation}.pad button:active{background:#ffffff59}.pad .tx{background:none;font-size:16px}
+@media(max-height:620px){.pad{gap:8px}.pad button{height:58px;border-radius:20px}.dots{margin:6px 0 16px}}
+</style>
+<section id="lock" aria-label="비밀번호 잠금"><h2 id="lT"></h2><p id="lP" role="status"></p><div class="dots" id="lD" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="pad" id="pad"></div></section>
 
 <style>
 .hero{background:var(--hero);color:#fff;padding-top:20px}
@@ -81,7 +91,7 @@ dialog form{display:grid;gap:14px;margin-top:18px}dialog label{display:grid;gap:
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:4px 18px;display:flex;align-items:center;gap:14px;min-height:48px;max-width:calc(100vw - 32px);z-index:9}#toast button{font-weight:700;text-decoration:underline}
 .err{color:light-dark(#b3261e,#ff9d94);font-size:14px}
 </style>
-<section class="band"><div class="in"><div class="head"><h2>저축 내역</h2><div class="f"><button class="btn" id="bk">백업 저장</button><button class="btn" id="rs">백업 불러오기</button><button class="btn" id="csv" hidden>CSV로 받기</button><input id="rf" type="file" accept=".json,application/json" hidden aria-label="백업 파일"></div></div>
+<section class="band"><div class="in"><div class="head"><h2>저축 내역</h2><div class="f"><button class="btn" id="bk">백업 저장</button><button class="btn" id="rs">백업 불러오기</button><button class="btn" id="pw">비밀번호 변경</button><button class="btn" id="csv" hidden>CSV로 받기</button><input id="rf" type="file" accept=".json,application/json" hidden aria-label="백업 파일"></div></div>
 <p class="note" style="margin:-6px 0 14px">기록은 이 기기의 브라우저에만 저장돼요. 가끔 백업을 저장해두세요.</p>
 <div class="f"><input id="q" type="search" placeholder="항목이나 종목 검색" aria-label="내역 검색"><select id="fm" aria-label="월 선택"></select></div>
 <div id="list"></div><button class="btn" id="more" style="margin-top:16px" hidden>더 보기</button></div></section>
@@ -278,5 +288,38 @@ render();
  db.doc('settings/goals').onSnapshot(s=>{goals=s.exists?{...s.data()}:{};render()},()=>{});
  dl=await window.claude.use('downloads');$('csv').hidden=!dl;
 })();
+}
+</script><script>
+// 화면 잠금. 번호는 코드에 없고, 암호화한 값만 이 기기에 저장한다.
+{
+const $=i=>document.getElementById(i),root=document.documentElement,K='savings.pin',KF='savings.pinfail';
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const hash=async(pin,s)=>{const t=new TextEncoder,k=await crypto.subtle.importKey('raw',t.encode(pin),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:t.encode(s),iterations:200000},k,256))};
+let mode='',val='',first='',busy=false,away=0,change=false;
+const say=(t,p='')=>{$('lT').textContent=t;$('lP').textContent=p},draw=()=>[...$('lD').children].forEach((d,i)=>d.classList.toggle('on',i<val.length));
+$('pad').innerHTML=[1,2,3,4,5,6,7,8,9,'취소',0,'지우기'].map(k=>`<button type="button" data-k="${k}"${typeof k==='string'?' class="tx"':''}>${k}</button>`).join('');
+const cancel=document.querySelector('[data-k="취소"]');
+let held=null;
+function go(m,note){const o=document.querySelector('dialog[open]');if(o){held=o;o.close()}mode=m;val='';draw();root.classList.add('locked');cancel.style.visibility=change?'visible':'hidden';
+ say({enter:'비밀번호 입력',new:change?'새 비밀번호':'비밀번호 정하기',again:'한 번 더 입력'}[m],note||{enter:change?'지금 쓰는 비밀번호를 눌러주세요.':'숫자 4자리를 눌러주세요.',new:'앱을 열 때 쓸 숫자 4자리를 눌러주세요.',again:'같은 번호를 다시 눌러주세요.'}[m])}
+const open=()=>{mode='';change=false;val='';root.classList.remove('locked');if(held){held.showModal();held=null}};
+async function done(){const v=val;
+ if(mode==='new'){first=v;return go('again')}
+ if(mode==='again'){if(v!==first)return go('new','번호가 서로 달라요. 처음부터 다시 정해주세요.');
+  const s=hex(crypto.getRandomValues(new Uint8Array(16)));localStorage.setItem(K,JSON.stringify({s,h:await hash(v,s)}));localStorage.removeItem(KF);first='';return open()}
+ const f=get(KF)||{n:0,t:0},left=Math.ceil((f.t-Date.now())/1000);
+ if(left>0)return go('enter',`${left}초 뒤에 다시 눌러주세요.`);
+ const c=get(K);if(await hash(v,c.s)===c.h){localStorage.removeItem(KF);return change?go('new'):open()}
+ const n=f.n+1,w=n%5===0;localStorage.setItem(KF,JSON.stringify({n,t:w?Date.now()+30000:0}));go('enter',w?'5번 틀렸어요. 30초 뒤에 다시 눌러주세요.':'비밀번호가 맞지 않아요.')}
+async function key(k){if(busy||!mode)return;
+ if(k==='취소'){if(change)open();return}
+ if(k==='지우기')val=val.slice(0,-1);else if(val.length<4)val+=k;draw();
+ if(val.length===4){busy=true;try{await new Promise(r=>setTimeout(r,120));await done()}catch{go(mode,'처리하지 못했어요. 다시 눌러주세요.')}busy=false}}
+$('pad').onclick=e=>{const k=e.target.dataset.k;if(k!==undefined)key(k)};
+addEventListener('keydown',e=>{if(!mode)return;if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('지우기')});
+$('pw').onclick=()=>{change=true;scrollTo(0,0);go('enter')};
+// 1분 넘게 다른 앱에 있다 오면 다시 잠근다
+document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>60000&&!mode){change=false;go(get(K)?'enter':'new')}});
+go(get(K)?'enter':'new');
 }
 </script></body></html>
